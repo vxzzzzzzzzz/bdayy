@@ -1,0 +1,905 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VLERA_QUEST_2026</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Share+Tech+Mono&display=swap');
+
+        :root {
+            --neon-green: #39ff14;
+            --dark-bg: #030503;
+            --panel-bg: #060a06;
+            --border-dim: #1a2a1a;
+            --police-blue: #1e5eff;
+            --police-red: #ff1a1a;
+            --bball-orange: #ff8c00;
+            --math-cyan: #00e5ff;
+            --math-purple: #b044ff;
+            --text-dim: #4a6a4a;
+            --pink: #ff4da6;
+            --gold: #ffd700;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            background: var(--dark-bg);
+            color: var(--neon-green);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            overflow-x: hidden;
+            overflow-y: auto;
+            flex-direction: column;
+            font-family: 'Share Tech Mono', monospace;
+        }
+
+        .sys-bar {
+            position: fixed; top: 0; left: 0; right: 0;
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 8px 16px;
+            font-family: 'Press Start 2P', cursive;
+            font-size: 7px;
+            border-bottom: 2px solid var(--border-dim);
+            background: rgba(3,5,3,0.95);
+            z-index: 100;
+            color: var(--text-dim);
+        }
+        .dot { width: 6px; height: 6px; border-radius: 50%; display: inline-block; margin-right: 6px; }
+        .dot-green { background: var(--neon-green); box-shadow: 0 0 6px var(--neon-green); }
+        .dot-red { background: var(--police-red); box-shadow: 0 0 6px var(--police-red); animation: blink 1s infinite; }
+        @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.2} }
+
+        .progress-track {
+            position: fixed; top: 30px; left: 0; right: 0; height: 3px;
+            background: var(--border-dim); z-index: 100;
+        }
+        .progress-fill {
+            height: 100%; width: 0%;
+            background: var(--neon-green);
+            box-shadow: 0 0 8px var(--neon-green);
+            transition: width 0.8s ease;
+        }
+
+        .terminal {
+            width: 92%; max-width: 720px;
+            margin-top: 50px; margin-bottom: 40px;
+            background: var(--panel-bg);
+            border: 2px solid var(--border-dim);
+            position: relative;
+            box-shadow: 0 0 40px rgba(57,255,20,0.04), inset 0 0 60px rgba(0,0,0,0.5);
+        }
+
+        .term-chrome {
+            display: flex; align-items: center; gap: 6px;
+            padding: 10px 14px;
+            background: #0a0f0a;
+            border-bottom: 1px solid var(--border-dim);
+        }
+        .term-dot { width: 8px; height: 8px; border-radius: 50%; }
+        .term-dot.r { background: #ff3b30; }
+        .term-dot.y { background: #ffcc00; }
+        .term-dot.g { background: #28cd41; }
+        .term-title { margin-left: 12px; font-size: 9px; color: var(--text-dim); font-family: 'Press Start 2P', cursive; }
+
+        .term-body { padding: 24px; min-height: 420px; position: relative; }
+
+        .stage { display: none; }
+        .stage.active { display: block; animation: stageIn 0.6s ease; }
+        @keyframes stageIn { 0%{opacity:0;transform:translateY(12px)} 100%{opacity:1;transform:translateY(0)} }
+
+        .stage-label { font-family:'Press Start 2P',cursive;font-size:9px;color:var(--text-dim);letter-spacing:2px;margin-bottom:8px;text-transform:uppercase; }
+        .stage-title { font-family:'Press Start 2P',cursive;font-size:13px;color:#fff;line-height:1.6;margin-bottom:16px; }
+        .stage-desc { font-size:13px;line-height:1.9;color:#7aaa7a;margin-bottom:20px; }
+        .hint-text { font-size:10px;color:var(--text-dim);margin-bottom:20px;font-style:italic; }
+
+        .text-input {
+            width:100%;background:#0a0f0a;border:1px solid var(--border-dim);
+            padding:14px 16px;color:#fff;font-size:14px;font-family:'Share Tech Mono',monospace;
+            margin-bottom:16px;outline:none;transition:border-color 0.3s;
+        }
+        .text-input:focus { border-color:var(--neon-green);box-shadow:0 0 12px rgba(57,255,20,0.1); }
+        .text-input::placeholder { color:#2a3a2a; }
+
+        .btn-primary {
+            width:100%;background:transparent;color:var(--neon-green);border:2px solid var(--neon-green);
+            padding:14px;font-size:11px;font-family:'Press Start 2P',cursive;cursor:pointer;
+            transition:all 0.2s;letter-spacing:1px;
+        }
+        .btn-primary:hover { background:var(--neon-green);color:#000;box-shadow:0 0 20px rgba(57,255,20,0.3); }
+        .btn-primary:active { transform:scale(0.98); }
+
+        .error-msg { color:var(--police-red);font-size:10px;margin-bottom:12px;min-height:16px;font-family:'Press Start 2P',cursive;text-shadow:0 0 8px rgba(255,26,26,0.4); }
+
+        /* ===== STAGE 1: GATE ===== */
+        .gate-visual {
+            display:flex;justify-content:center;align-items:center;height:120px;
+            border:1px solid var(--border-dim);margin-bottom:20px;position:relative;overflow:hidden;
+            background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(57,255,20,0.02) 2px,rgba(57,255,20,0.02) 4px);
+        }
+        .gate-lock { font-size:48px;color:var(--text-dim);animation:lockPulse 2s ease infinite; }
+        @keyframes lockPulse { 0%,100%{opacity:0.3;transform:scale(1)} 50%{opacity:0.7;transform:scale(1.05)} }
+        .gate-scanline { position:absolute;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,var(--neon-green),transparent);opacity:0.4;animation:scanDown 3s linear infinite; }
+        @keyframes scanDown { 0%{top:-2px} 100%{top:100%} }
+
+        /* ===== STAGE 2: THE ROOKIE (POLICE) ===== */
+        .dispatch-terminal {
+            border:3px solid var(--police-blue);background:#020818;
+            padding:20px;margin-bottom:20px;position:relative;overflow:hidden;
+        }
+        .dispatch-terminal::before {
+            content:'';position:absolute;top:0;left:0;right:0;height:3px;
+            background:linear-gradient(90deg,var(--police-blue),var(--police-red),var(--police-blue));
+            background-size:200% 100%;animation:sirenSlide 0.8s linear infinite;
+        }
+        @keyframes sirenSlide { 0%{background-position:-200px 0} 100%{background-position:200px 0} }
+        .dispatch-terminal::after { content:'';position:absolute;inset:0;pointer-events:none;animation:sirenFlash 1.2s ease infinite; }
+        @keyframes sirenFlash { 0%,100%{background:rgba(30,94,255,0.03)} 50%{background:rgba(255,26,26,0.03)} }
+
+        .dispatch-header { display:flex;align-items:center;gap:10px;margin-bottom:16px;padding-bottom:12px;border-bottom:1px solid rgba(30,94,255,0.2); }
+        .siren-light { width:14px;height:14px;border-radius:50%;animation:sirenLight 0.6s ease infinite alternate; }
+        .siren-light.blue { background:var(--police-blue);box-shadow:0 0 12px var(--police-blue); }
+        .siren-light.red { background:var(--police-red);box-shadow:0 0 12px var(--police-red);animation-delay:0.3s; }
+        @keyframes sirenLight { 0%{opacity:0.3;transform:scale(0.8)} 100%{opacity:1;transform:scale(1.1)} }
+        .dispatch-title { font-family:'Press Start 2P',cursive;font-size:10px;color:var(--police-blue);letter-spacing:2px; }
+
+        .radio-log { background:#000a14;border:1px solid rgba(30,94,255,0.15);padding:14px;margin-bottom:16px;max-height:180px;overflow-y:auto; }
+        .radio-line { font-size:11px;line-height:1.8;margin-bottom:6px;opacity:0;animation:radioIn 0.4s ease forwards; }
+        .radio-line .tag { color:var(--police-blue);font-family:'Press Start 2P',cursive;font-size:7px;margin-right:8px; }
+        .radio-line .msg { color:#6a8aaa; }
+        .radio-line.urgent .tag { color:var(--police-red); }
+        .radio-line.urgent .msg { color:#aa6a6a; }
+        @keyframes radioIn { to{opacity:1} }
+
+        .police-input-wrap .text-input { border-color:var(--police-blue); }
+        .police-input-wrap .text-input:focus { box-shadow:0 0 12px rgba(30,94,255,0.15); }
+        .police-input-wrap .btn-primary { border-color:var(--police-blue);color:var(--police-blue); }
+        .police-input-wrap .btn-primary:hover { background:var(--police-blue);color:#fff; }
+
+        /* ===== STAGE 3: MATH (PYTHAGOREAN) ===== */
+        .chalkboard {
+            background:#1a2a1a;border:8px solid #3a2a1a;border-radius:2px;
+            padding:20px;margin-bottom:20px;position:relative;
+            box-shadow:inset 0 0 40px rgba(0,0,0,0.5),0 4px 0 #2a1a0a;
+            background-image:radial-gradient(circle at 20% 30%,rgba(255,255,255,0.03) 0%,transparent 50%),radial-gradient(circle at 80% 70%,rgba(255,255,255,0.02) 0%,transparent 40%);
+        }
+        .chalk-text { font-family:'Press Start 2P',cursive;color:rgba(255,255,255,0.75);text-shadow:0 0 4px rgba(255,255,255,0.2);font-size:10px;line-height:2.2; }
+        .chalk-text .hl-cyan { color:var(--math-cyan);text-shadow:0 0 8px rgba(0,229,255,0.4); }
+        .chalk-text .hl-purple { color:var(--math-purple);text-shadow:0 0 8px rgba(176,68,255,0.4); }
+        .chalk-text .hl-white { color:#fff;text-shadow:0 0 6px rgba(255,255,255,0.3); }
+        .chalk-text .dim { color:rgba(255,255,255,0.3); }
+        .chalk-text .big { font-size:16px;display:block;text-align:center;margin:14px 0; }
+
+        .triangle-visual {
+            width:100%;height:180px;position:relative;margin-bottom:20px;
+            border:1px solid rgba(0,229,255,0.15);background:#0a0f14;overflow:hidden;
+        }
+        .triangle-visual canvas { width:100%;height:100%; }
+
+        .math-input-wrap { display:flex;gap:10px;margin-bottom:16px; }
+        .math-input-wrap .text-input { border-color:var(--math-cyan);text-align:center;font-size:18px;letter-spacing:4px; }
+        .math-input-wrap .text-input:focus { box-shadow:0 0 12px rgba(0,229,255,0.15); }
+        .math-input-wrap .btn-primary { width:auto;min-width:140px;border-color:var(--math-cyan);color:var(--math-cyan); }
+        .math-input-wrap .btn-primary:hover { background:var(--math-cyan);color:#000; }
+
+        /* ===== STAGE 4: BASKETBALL ===== */
+        .court-container {
+            position:relative;width:100%;height:260px;
+            background:repeating-linear-gradient(90deg,transparent,transparent 28px,rgba(0,0,0,0.15) 28px,rgba(0,0,0,0.15) 30px),linear-gradient(180deg,#c8963e 0%,#b8862e 50%,#c8963e 100%);
+            border:4px solid #8a6a2a;margin-bottom:20px;overflow:hidden;box-shadow:inset 0 0 30px rgba(0,0,0,0.3);
+        }
+        .court-line { position:absolute;border:2px solid rgba(255,255,255,0.35); }
+        .court-center-line { top:0;bottom:0;left:50%;width:0;border-left:2px solid rgba(255,255,255,0.3); }
+        .court-center-circle { top:50%;left:50%;width:80px;height:80px;border-radius:50%;border:2px solid rgba(255,255,255,0.3);transform:translate(-50%,-50%); }
+        .court-key { right:0;top:50%;transform:translateY(-50%);width:60px;height:100px;border-left:2px solid rgba(255,255,255,0.3);border-top:2px solid rgba(255,255,255,0.3);border-bottom:2px solid rgba(255,255,255,0.3);border-right:none; }
+        .court-ft-circle { right:60px;top:50%;transform:translateY(-50%);width:80px;height:80px;border-radius:50%;border:2px solid rgba(255,255,255,0.25);border-right:none;clip-path:inset(0 50% 0 0); }
+        .court-three-pt { right:0;top:50%;transform:translateY(-50%);width:160px;height:200px;border-radius:200px 0 0 200px;border:2px solid rgba(255,255,255,0.2);border-right:none; }
+        .backboard { position:absolute;right:8px;top:50%;transform:translateY(-50%);width:6px;height:50px;background:rgba(255,255,255,0.7);box-shadow:0 0 4px rgba(0,0,0,0.5); }
+        .hoop-rim { position:absolute;right:14px;top:50%;transform:translateY(-50%);width:28px;height:28px;border:3px solid #ff4400;border-radius:50%;box-shadow:0 0 8px rgba(255,68,0,0.4); }
+        .hoop-net { position:absolute;right:20px;top:calc(50% + 14px);width:16px;height:20px;border-left:2px solid rgba(255,255,255,0.4);border-right:2px solid rgba(255,255,255,0.4);border-bottom:2px solid rgba(255,255,255,0.4);clip-path:polygon(0 0,100% 0,80% 100%,20% 100%); }
+        .ball { position:absolute;left:40px;bottom:50px;width:22px;height:22px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#ffaa33,#cc6600);border:2px solid #884400;box-shadow:0 4px 8px rgba(0,0,0,0.4);z-index:5; }
+        .ball.lines::before,.ball.lines::after { content:'';position:absolute;background:rgba(0,0,0,0.3); }
+        .ball.lines::before { left:50%;top:0;bottom:0;width:1.5px;transform:translateX(-50%); }
+        .ball.lines::after { top:50%;left:0;right:0;height:1.5px;transform:translateY(-50%); }
+        .ball.animate-shot { transition:left 0.5s cubic-bezier(0.2,0,0.3,1),bottom 0.5s cubic-bezier(0.2,0,0.3,1),transform 0.5s; }
+
+        .power-section { margin-bottom:16px; }
+        .power-label { display:flex;justify-content:space-between;font-size:9px;color:var(--text-dim);margin-bottom:6px;font-family:'Press Start 2P',cursive; }
+        .power-track { width:100%;height:24px;background:#1a1200;border:2px solid #4a3a1a;position:relative;overflow:hidden; }
+        .power-zone { position:absolute;top:0;bottom:0;background:rgba(57,255,20,0.15);border-left:1px dashed rgba(57,255,20,0.4);border-right:1px dashed rgba(57,255,20,0.4); }
+        .power-needle { position:absolute;top:0;bottom:0;width:4px;background:#fff;box-shadow:0 0 8px #fff; }
+        .power-needle::after { content:'';position:absolute;top:-4px;left:-4px;width:12px;height:12px;background:#fff;border-radius:50%;box-shadow:0 0 10px rgba(255,255,255,0.6); }
+        .shot-result { text-align:center;font-family:'Press Start 2P',cursive;font-size:11px;min-height:20px;margin-bottom:12px; }
+        .shot-result.swish { color:var(--neon-green);text-shadow:0 0 10px var(--neon-green); }
+        .shot-result.miss { color:var(--police-red);text-shadow:0 0 10px var(--police-red); }
+        .btn-shoot { width:100%;background:var(--bball-orange);color:#000;border:none;padding:14px;font-size:12px;font-family:'Press Start 2P',cursive;cursor:pointer;box-shadow:0 4px 0 #aa6600;transition:all 0.1s; }
+        .btn-shoot:hover { background:#ffaa33; }
+        .btn-shoot:active { transform:translateY(3px);box-shadow:0 1px 0 #aa6600; }
+
+        /* ===== STAGE 5: FRIENDS ORDER ===== */
+        .friend-list { margin-bottom:20px; }
+        .friend-slot {
+            display:flex;align-items:center;gap:14px;
+            padding:12px 16px;margin-bottom:8px;
+            border:1px solid #1a2a1a;background:#0a0f0a;
+            transition:all 0.3s;
+        }
+        .friend-slot.correct { border-color:var(--neon-green);background:rgba(57,255,20,0.04); }
+        .friend-slot.wrong { border-color:var(--police-red);background:rgba(255,26,26,0.04); }
+        .friend-num {
+            font-family:'Press Start 2P',cursive;font-size:12px;
+            width:30px;height:30px;display:flex;justify-content:center;align-items:center;
+            border:1px solid #333;background:#111;color:var(--text-dim);
+            flex-shrink:0;
+        }
+        .friend-slot.correct .friend-num { border-color:var(--neon-green);color:var(--neon-green); }
+        .friend-name { font-size:14px;color:#ccc; }
+        .friend-slot.correct .friend-name { color:var(--neon-green); }
+        .friend-check { margin-left:auto;font-size:14px;opacity:0;transition:opacity 0.3s; }
+        .friend-slot.correct .friend-check { opacity:1;color:var(--neon-green); }
+
+        /* ===== STAGE 6: COMPLETE THE SENTENCE ===== */
+        .quote-box {
+            border:2px solid var(--gold);background:rgba(255,215,0,0.03);
+            padding:20px;margin-bottom:20px;position:relative;
+        }
+        .quote-box::before {
+            content:'"';position:absolute;top:-10px;left:20px;
+            font-size:40px;color:var(--gold);opacity:0.4;font-family:serif;
+        }
+        .quote-who {
+            font-family:'Press Start 2P',cursive;font-size:9px;
+            color:var(--gold);margin-bottom:12px;
+            text-shadow:0 0 8px rgba(255,215,0,0.3);
+        }
+        .quote-text {
+            font-size:15px;color:#ccc;line-height:2;
+            margin-bottom:6px;
+        }
+        .quote-blank {
+            display:inline-block;min-width:120px;
+            border-bottom:2px dashed var(--gold);
+            color:transparent;
+        }
+        .sentence-input-wrap .text-input { border-color:var(--gold); }
+        .sentence-input-wrap .text-input:focus { box-shadow:0 0 12px rgba(255,215,0,0.15); }
+        .sentence-input-wrap .btn-primary { border-color:var(--gold);color:var(--gold); }
+        .sentence-input-wrap .btn-primary:hover { background:var(--gold);color:#000; }
+
+        /* ===== STAGE 7: BFF UNCOVER ===== */
+        .uncover-area {
+            display:flex;flex-direction:column;align-items:center;
+            padding:40px 20px;margin-bottom:20px;
+            border:2px solid var(--pink);background:rgba(255,77,166,0.02);
+            position:relative;overflow:hidden;
+        }
+        .uncover-card {
+            width:200px;height:260px;
+            background:linear-gradient(135deg,#1a0a1a,#0a0510);
+            border:3px solid var(--pink);
+            display:flex;flex-direction:column;justify-content:center;align-items:center;
+            cursor:pointer;transition:all 0.5s;position:relative;
+            box-shadow:0 0 30px rgba(255,77,166,0.15);
+        }
+        .uncover-card:hover { box-shadow:0 0 40px rgba(255,77,166,0.3);transform:scale(1.02); }
+        .uncover-card .lock-icon { font-size:40px;color:var(--pink);opacity:0.6;animation:lockPulse 2s ease infinite; }
+        .uncover-card .lock-text { font-family:'Press Start 2P',cursive;font-size:8px;color:var(--pink);margin-top:12px;opacity:0.6; }
+        .uncover-card.revealed { background:linear-gradient(135deg,#2a0a2a,#150818);border-color:var(--neon-green);box-shadow:0 0 50px rgba(57,255,20,0.2); }
+        .uncover-card.revealed .lock-icon,.uncover-card.revealed .lock-text { display:none; }
+        .uncover-result { display:none;text-align:center; }
+        .uncover-card.revealed .uncover-result { display:block; }
+        .bff-name { font-family:'Press Start 2P',cursive;font-size:16px;color:#fff;margin-bottom:8px; }
+        .bff-crown { font-size:30px;margin-bottom:8px; }
+        .bff-label { font-family:'Press Start 2P',cursive;font-size:8px;color:var(--neon-green); }
+        .uncover-hint { font-size:10px;color:var(--text-dim);margin-top:16px;font-style:italic; }
+
+        /* ===== STAGE 8: DECRYPTION ===== */
+        .decrypt-visual { text-align:center;padding:30px 0; }
+        .decrypt-bar-wrap { width:100%;height:20px;background:#0a0f0a;border:1px solid var(--border-dim);margin:20px 0;position:relative;overflow:hidden; }
+        .decrypt-bar-fill { height:100%;width:0%;background:linear-gradient(90deg,var(--math-cyan),var(--neon-green));transition:width 0.3s;box-shadow:0 0 10px rgba(57,255,20,0.3); }
+        .decrypt-bar-wrap::after { content:'';position:absolute;top:0;bottom:0;width:40px;background:linear-gradient(90deg,transparent,rgba(255,255,255,0.15),transparent);animation:barShine 1.5s ease infinite; }
+        @keyframes barShine { 0%{left:-40px} 100%{left:100%} }
+        .decrypt-file { font-size:10px;color:var(--text-dim);margin-top:8px;font-family:'Press Start 2P',cursive; }
+        .decrypt-percent { font-size:28px;font-family:'Press Start 2P',cursive;color:#fff;margin-top:10px; }
+
+        /* ===== STAGE 9: FINAL ===== */
+        .final-stage-bg { position:relative;overflow:hidden;padding:30px 0 40px; }
+        .final-stage-bg::before {
+            content:'';position:absolute;inset:-50%;
+            background:conic-gradient(from 0deg at 50% 50%,rgba(255,77,166,0.06),rgba(255,215,0,0.06),rgba(57,255,20,0.06),rgba(0,191,255,0.06),rgba(176,68,255,0.06),rgba(255,107,107,0.06),rgba(255,77,166,0.06));
+            animation:bgSpin 12s linear infinite;z-index:0;
+        }
+        @keyframes bgSpin { 0%{transform:rotate(0deg)} 100%{transform:rotate(360deg)} }
+        .final-content { position:relative;z-index:1; }
+        .confetti-canvas { position:absolute;inset:0;z-index:0;pointer-events:none; }
+
+        .final-title { text-align:center;margin-bottom:30px; }
+        .final-title h1 {
+            font-family:'Press Start 2P',cursive;font-size:16px;line-height:2;
+            background:linear-gradient(90deg,var(--pink),var(--gold),var(--neon-green),var(--sky),var(--violet));
+            background-size:300% 100%;-webkit-background-clip:text;-webkit-text-fill-color:transparent;
+            background-clip:text;animation:rainbowBar 4s linear infinite;
+            filter:drop-shadow(0 0 20px rgba(255,215,0,0.3));
+        }
+        @keyframes rainbowBar { 0%{background-position:0% 50%} 100%{background-position:300% 50%} }
+        .final-subtitle {
+            font-family:'Press Start 2P',cursive;font-size:9px;color:var(--gold);margin-top:12px;
+            text-shadow:0 0 10px rgba(255,215,0,0.3);animation:subtitleGlow 2s ease infinite alternate;
+        }
+        @keyframes subtitleGlow { 0%{text-shadow:0 0 8px rgba(255,215,0,0.2)} 100%{text-shadow:0 0 16px rgba(255,215,0,0.5)} }
+
+        .photo-wall { display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:30px; }
+        .photo-frame {
+            background:#111;border:2px solid #222;padding:5px;position:relative;
+            overflow:hidden;aspect-ratio:4/3;transition:border-color 0.3s,box-shadow 0.3s;
+        }
+        .photo-frame:nth-child(1) { border-color:var(--pink);box-shadow:0 0 10px rgba(255,77,166,0.2); }
+        .photo-frame:nth-child(2) { border-color:var(--gold);box-shadow:0 0 10px rgba(255,215,0,0.2); }
+        .photo-frame:nth-child(3) { border-color:var(--math-cyan);box-shadow:0 0 10px rgba(0,229,255,0.2); }
+        .photo-frame:nth-child(4) { border-color:var(--neon-green);box-shadow:0 0 10px rgba(57,255,20,0.2); }
+        .photo-frame:nth-child(5) { border-color:var(--math-purple);box-shadow:0 0 10px rgba(176,68,255,0.2); }
+        .photo-frame img { width:100%;height:100%;object-fit:cover;filter:saturate(0.8) contrast(1.05);transition:all 0.4s; }
+        .photo-frame:hover img { filter:saturate(1.1) contrast(1.1);transform:scale(1.05); }
+        .photo-frame .photo-label { position:absolute;bottom:0;left:0;right:0;padding:4px 8px;background:rgba(0,0,0,0.75);font-family:'Press Start 2P',cursive;font-size:6px; }
+        .photo-frame:nth-child(1) .photo-label { color:var(--pink); }
+        .photo-frame:nth-child(2) .photo-label { color:var(--gold); }
+        .photo-frame:nth-child(3) .photo-label { color:var(--math-cyan); }
+        .photo-frame:nth-child(4) .photo-label { color:var(--neon-green); }
+        .photo-frame:nth-child(5) .photo-label { color:var(--math-purple); }
+
+        .hearts-row { display:flex;justify-content:center;gap:12px;margin-bottom:20px; }
+        .mini-heart { font-size:20px;animation:miniHeartBeat 1.2s ease infinite;filter:drop-shadow(0 0 6px currentColor); }
+        .mini-heart:nth-child(1) { color:var(--pink);animation-delay:0s; }
+        .mini-heart:nth-child(2) { color:var(--coral);animation-delay:0.15s; }
+        .mini-heart:nth-child(3) { color:var(--gold);animation-delay:0.3s; }
+        .mini-heart:nth-child(4) { color:var(--violet);animation-delay:0.45s; }
+        .mini-heart:nth-child(5) { color:var(--sky);animation-delay:0.6s; }
+        @keyframes miniHeartBeat { 0%,100%{transform:scale(1)} 20%{transform:scale(1.25)} 40%{transform:scale(1)} }
+        :root { --coral:#ff6b6b; --sky:#00bfff; --violet:#9b59b6; }
+
+        .final-message {
+            text-align:center;padding:20px;border:2px solid rgba(255,215,0,0.3);
+            background:rgba(255,215,0,0.03);margin-bottom:20px;
+        }
+        .final-message p { font-family:'Press Start 2P',cursive;font-size:9px;line-height:2.2;color:#ccc; }
+        .final-message .pink { color:var(--pink); }
+        .final-message .gold { color:var(--gold); }
+        .final-message .green { color:var(--neon-green); }
+        .final-message .sky { color:var(--sky); }
+        .final-message .violet { color:var(--violet); }
+
+        .scanline-overlay { position:fixed;inset:0;pointer-events:none;z-index:999;background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,0.03) 2px,rgba(0,0,0,0.03) 4px); }
+
+        @media (max-width: 500px) {
+            .term-body { padding:16px; }
+            .stage-title { font-size:11px; }
+            .court-container { height:200px; }
+            .photo-wall { grid-template-columns:repeat(2,1fr); }
+            .sys-bar { font-size:6px; padding:6px 10px; }
+            .final-title h1 { font-size:12px; }
+            .uncover-card { width:160px;height:220px; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="scanline-overlay"></div>
+
+<div class="sys-bar">
+    <span><span class="dot dot-green"></span>VLERA_OS_V26</span>
+    <span>STAGE: <span id="stageIndicator">01/09</span></span>
+    <span><span class="dot dot-red"></span>VAULT_CRACK</span>
+</div>
+<div class="progress-track"><div id="progressFill" class="progress-fill"></div></div>
+
+<div class="terminal">
+    <div class="term-chrome">
+        <div class="term-dot r"></div>
+        <div class="term-dot y"></div>
+        <div class="term-dot g"></div>
+        <span class="term-title">VAULT_CRACKER.exe</span>
+    </div>
+    <div class="term-body">
+
+        <!-- STAGE 1: THE GATE -->
+        <div id="stage1" class="stage active">
+            <div class="stage-label">// Stage 01 of 09</div>
+            <div class="stage-title">THE GATE</div>
+            <div class="gate-visual">
+                <div class="gate-scanline"></div>
+                <div class="gate-lock">&#x1F512;</div>
+            </div>
+            <div class="stage-desc">A digital vault surfaced on the deep-web. Inside: "The Joy of Vlera" — her complete birthday archive, encrypted. You've been hired to crack it.</div>
+            <div class="hint-text">HINT: Her favorite crime-drama show.</div>
+            <div class="error-msg" id="err1"></div>
+            <input class="text-input" type="text" id="ans1" placeholder="Enter the show title..." autocomplete="off">
+            <button class="btn-primary" onclick="checkStage1()">EXECUTE BYPASS</button>
+        </div>
+
+        <!-- STAGE 2: THE ROOKIE — POLICE DISPATCH -->
+        <div id="stage2" class="stage">
+            <div class="stage-label" style="color:var(--police-blue)">// Stage 02 of 09 — Dispatch</div>
+            <div class="stage-title" style="color:var(--police-blue)">THE ROOKIE</div>
+            <div class="dispatch-terminal" id="dispatchBox">
+                <div class="dispatch-header">
+                    <div class="siren-light blue"></div>
+                    <div class="siren-light red"></div>
+                    <span class="dispatch-title">LAPD DISPATCH — MID-WILSHIRE</span>
+                </div>
+                <div class="radio-log" id="radioLog"></div>
+            </div>
+            <div class="stage-desc" style="color:#6a8aaa;">The dispatch system is locked. Enter the Mid-Wilshire precinct number to open the channel.</div>
+            <div class="error-msg" id="err2"></div>
+            <div class="police-input-wrap">
+                <input class="text-input" type="number" id="ans2" placeholder="PRECINCT #">
+                <button class="btn-primary" onclick="checkStage2()">SEND TO DISPATCH</button>
+            </div>
+        </div>
+
+        <!-- STAGE 3: MATH — PYTHAGOREAN THEOREM -->
+        <div id="stage3" class="stage">
+            <div class="stage-label" style="color:var(--math-cyan)">// Stage 03 of 09 — Theorem Core</div>
+            <div class="stage-title" style="color:var(--math-cyan)">THE PYTHAGOREAN THEOREM</div>
+            <div class="chalkboard">
+                <div class="chalk-text">
+                    <span class="hl-cyan">// THEOREM: a² + b² = c²</span>
+                    <span class="dim">━━━━━━━━━━━━━━━━━━━━━━━━━━━</span>
+                    <span>Given a right triangle:</span>
+                    <span class="hl-purple">a = 3</span>
+                    <span class="hl-purple">b = 4</span>
+                    <span class="dim">━━━━━━━━━━━━━━━━━━━━━━━━━━━</span>
+                    <span>c² = <span class="hl-purple">3</span>² + <span class="hl-purple">4</span>²</span>
+                    <span>c² = <span class="hl-cyan">9</span> + <span class="hl-cyan">16</span></span>
+                    <span>c² = <span class="hl-cyan">25</span></span>
+                    <span class="dim">━━━━━━━━━━━━━━━━━━━━━━━━━━━</span>
+                    <span class="big hl-white">c = ?</span>
+                </div>
+            </div>
+            <div class="triangle-visual"><canvas id="triangleCanvas"></canvas></div>
+            <div class="error-msg" id="err3"></div>
+            <div class="math-input-wrap">
+                <input class="text-input" type="number" id="ans3" placeholder="?">
+                <button class="btn-primary" onclick="checkStage3()">SOLVE</button>
+            </div>
+        </div>
+
+        <!-- STAGE 4: BASKETBALL -->
+        <div id="stage4" class="stage">
+            <div class="stage-label" style="color:var(--bball-orange)">// Stage 04 of 09 — Kinetic Firewall</div>
+            <div class="stage-title" style="color:var(--bball-orange)">ATHLETIC SYNC</div>
+            <div class="stage-desc">Vlera's energy is tied to the court. Land a perfect shot to break the kinetic firewall. Time your release in the green zone.</div>
+            <div class="court-container">
+                <div class="court-line court-center-line"></div>
+                <div class="court-line court-center-circle"></div>
+                <div class="court-line court-key"></div>
+                <div class="court-line court-ft-circle"></div>
+                <div class="court-line court-three-pt"></div>
+                <div class="backboard"></div>
+                <div class="hoop-rim"></div>
+                <div class="hoop-net"></div>
+                <div class="ball lines" id="ball"></div>
+            </div>
+            <div class="power-section">
+                <div class="power-label"><span>POWER</span><span id="powerPercent">0%</span></div>
+                <div class="power-track">
+                    <div class="power-zone" style="left:78%;width:14%;"></div>
+                    <div class="power-needle" id="powerNeedle" style="left:0%"></div>
+                </div>
+            </div>
+            <div class="shot-result" id="shotResult"></div>
+            <button class="btn-shoot" id="shootBtn" onclick="shootBall()">SHOOT</button>
+        </div>
+
+        <!-- STAGE 5: FRIENDS ORDER -->
+        <div id="stage5" class="stage">
+            <div class="stage-label">// Stage 05 of 09 — Social Core</div>
+            <div class="stage-title">THE FRIEND RANKING</div>
+            <div class="stage-desc">The vault stores Vlera's friend hierarchy. Enter each name in the correct position — 1 through 5.</div>
+            <div class="hint-text">HINT: Sara, Yll, Jerina, Ajna, Rea — in her order.</div>
+            <div class="error-msg" id="err5"></div>
+            <div class="friend-list" id="friendList">
+                <div class="friend-slot" id="fs0"><div class="friend-num">1</div><div class="friend-name" id="fn0">__________</div><div class="friend-check">&#x2713;</div></div>
+                <div class="friend-slot" id="fs1"><div class="friend-num">2</div><div class="friend-name" id="fn1">__________</div><div class="friend-check">&#x2713;</div></div>
+                <div class="friend-slot" id="fs2"><div class="friend-num">3</div><div class="friend-name" id="fn2">__________</div><div class="friend-check">&#x2713;</div></div>
+                <div class="friend-slot" id="fs3"><div class="friend-num">4</div><div class="friend-name" id="fn3">__________</div><div class="friend-check">&#x2713;</div></div>
+                <div class="friend-slot" id="fs4"><div class="friend-num">5</div><div class="friend-name" id="fn4">__________</div><div class="friend-check">&#x2713;</div></div>
+            </div>
+            <div class="math-input-wrap">
+                <input class="text-input" type="text" id="ans5" placeholder="Name for position 1..." style="border-color:var(--neon-green);">
+                <button class="btn-primary" onclick="submitFriend()">PLACE</button>
+            </div>
+        </div>
+
+        <!-- STAGE 6: COMPLETE THE SENTENCE -->
+        <div id="stage6" class="stage">
+            <div class="stage-label" style="color:var(--gold)">// Stage 06 of 09 — Voice Core</div>
+            <div class="stage-title" style="color:var(--gold)">COMPLETE THE SENTENCE</div>
+            <div class="quote-box">
+            <div class="quote-who">Rumejsa said:</div>
+            <div class="quote-text">
+                "<span class="quote-blank">________</span>"
+            </div>
+            </div>
+            <div class="hint-text" style="color:#7a6a3a;">Fill in the blank with one word.</div>
+            <div class="error-msg" id="err6"></div>
+            <div class="sentence-input-wrap">
+                <input class="text-input" type="text" id="ans6" placeholder="Your word..." autocomplete="off">
+                <button class="btn-primary" onclick="checkStage6()">SUBMIT</button>
+            </div>
+        </div>
+
+        <!-- STAGE 7: BFF UNCOVER -->
+        <div id="stage7" class="stage">
+            <div class="stage-label" style="color:var(--pink)">// Stage 07 of 09 — Heart Core</div>
+            <div class="stage-title" style="color:var(--pink)">WHO IS VLERA'S #1 BFF?</div>
+            <div class="stage-desc">The final identity lock. This person holds the master key to Vlera's heart. Click the card to uncover.</div>
+            <div class="uncover-area">
+                <div class="uncover-card" id="uncoverCard" onclick="uncoverBFF()">
+                    <div class="lock-icon">&#x1F512;</div>
+                    <div class="lock-text">CLICK TO UNCOVER</div>
+                    <div class="uncover-result">
+                        <div class="bff-crown">&#x1F451;</div>
+                        <div class="bff-name">REA</div>
+                        <div class="bff-label">#1 BFF — CONFIRMED</div>
+                    </div>
+                </div>
+                <div class="uncover-hint">The vault knows who it is.</div>
+            </div>
+            <canvas id="bffConfetti" style="width:100%;height:100px;display:block;margin-bottom:16px;"></canvas>
+            <div id="bffContinue" style="display:none;text-align:center;">
+                <button class="btn-primary" onclick="goToStage(8)" style="border-color:var(--pink);color:var(--pink);">CONTINUE TO DECRYPTION</button>
+            </div>
+        </div>
+
+        <!-- STAGE 8: DECRYPTION -->
+        <div id="stage8" class="stage">
+            <div class="stage-label">// Stage 08 of 09 — Vault Unlocked</div>
+            <div class="stage-title">DECRYPTING MEMORY_VAULT...</div>
+            <div class="decrypt-visual">
+                <div class="decrypt-percent" id="decryptPercent">0%</div>
+                <div class="decrypt-bar-wrap"><div class="decrypt-bar-fill" id="decryptFill"></div></div>
+                <div class="decrypt-file" id="decryptFile">INITIALIZING DECRYPTION ENGINE...</div>
+            </div>
+        </div>
+
+        <!-- STAGE 9: FINAL -->
+        <div id="stage9" class="stage">
+            <div class="final-stage-bg">
+                <canvas class="confetti-canvas" id="confettiCanvas"></canvas>
+                <div class="final-content">
+                    <div class="hearts-row">
+                        <span class="mini-heart">&#x2764;</span>
+                        <span class="mini-heart">&#x2764;</span>
+                        <span class="mini-heart">&#x2764;</span>
+                        <span class="mini-heart">&#x2764;</span>
+                        <span class="mini-heart">&#x2764;</span>
+                    </div>
+                    <div class="final-title">
+                        <h1>HAPPY BIRTHDAY VLERA</h1>
+                        <div class="final-subtitle">THE JOY OF VLERA — UNLOCKED</div>
+                    </div>
+                    <div class="photo-wall">
+                        <div class="photo-frame"><img src="1.png" alt="Memory 1"><div class="photo-label">MEM_001</div></div>
+                        <div class="photo-frame"><img src="2.png" alt="Memory 2"><div class="photo-label">MEM_002</div></div>
+                        <div class="photo-frame"><img src="3.png" alt="Memory 3"><div class="photo-label">MEM_003</div></div>
+                        <div class="photo-frame"><img src="4.png" alt="Memory 4"><div class="photo-label">MEM_004</div></div>
+                        <div class="photo-frame"><img src="5.png" alt="Memory 5"><div class="photo-label">MEM_005</div></div>
+                    </div>
+                    <div class="final-message" style="min-height:40px;">
+                        "happy birthday i guess, also lowkey me." - from yll
+                    </div>
+                    <div class="hearts-row">
+                        <span class="mini-heart">&#x2764;</span>
+                        <span class="mini-heart">&#x2764;</span>
+                        <span class="mini-heart">&#x2764;</span>
+                        <span class="mini-heart">&#x2764;</span>
+                        <span class="mini-heart">&#x2764;</span>
+                    </div>
+                    <p style="text-align:center;font-size:9px;color:var(--text-dim);font-family:'Press Start 2P',cursive;line-height:2.2;">WISHING YOU 100 MORE YEARS OF JOY.</p>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<script>
+    let currentStage = 1;
+    const totalStages = 9;
+    let friendsPlaced = 0;
+    const correctFriends = ['Sara', 'Yll', 'Jerina', 'Ajna', 'Rea'];
+    let power = 0, powerDir = 1, powerInterval = null, shotAttempted = false;
+
+    function goToStage(n) {
+        document.getElementById('stage' + currentStage).classList.remove('active');
+        currentStage = n;
+        document.getElementById('stage' + n).classList.add('active');
+        document.getElementById('stageIndicator').textContent = String(n).padStart(2,'0') + '/' + String(totalStages).padStart(2,'0');
+        document.getElementById('progressFill').style.width = ((n-1)/(totalStages-1)*100) + '%';
+        if (n === 2) initPoliceRadio();
+        if (n === 3) drawTriangle();
+        if (n === 4) initBasketball();
+        if (n === 8) runDecryption();
+        if (n === 9) launchConfetti();
+    }
+
+    // STAGE 1
+    function checkStage1() {
+        if (document.getElementById('ans1').value.trim().toUpperCase() === 'THE ROOKIE') {
+            goToStage(2);
+        } else {
+            document.getElementById('err1').textContent = 'ACCESS DENIED — WRONG KEYWORD';
+            document.getElementById('ans1').value = '';
+            document.getElementById('ans1').focus();
+        }
+    }
+    document.getElementById('ans1').addEventListener('keydown', e => { if(e.key==='Enter') checkStage1(); });
+
+    // STAGE 2: POLICE
+    function initPoliceRadio() {
+        const log = document.getElementById('radioLog');
+        log.innerHTML = '';
+        const lines = [
+            {tag:'DISPATCH',msg:'All units — encrypted vault detected on frequency 7.',urgent:false},
+            {tag:'OFFICER',msg:'Copy dispatch. Attempting to decode.',urgent:false},
+            {tag:'DISPATCH',msg:'WARNING: Unauthorized access on precinct files.',urgent:true},
+            {tag:'OFFICER NOLAN',msg:'I can handle this. What precinct?',urgent:false},
+            {tag:'DISPATCH',msg:'Mid-Wilshire. Verify the precinct number.',urgent:true},
+        ];
+        lines.forEach((l,i) => {
+            setTimeout(() => {
+                const d = document.createElement('div');
+                d.className = 'radio-line' + (l.urgent?' urgent':'');
+                d.innerHTML = `<span class="tag">[${l.tag}]</span><span class="msg">${l.msg}</span>`;
+                log.appendChild(d);
+                log.scrollTop = log.scrollHeight;
+            }, i*700);
+        });
+    }
+    function checkStage2() {
+        if (parseInt(document.getElementById('ans2').value) === 7) {
+            const log = document.getElementById('radioLog');
+            const d = document.createElement('div');
+            d.className = 'radio-line';
+            d.innerHTML = `<span class="tag">[DISPATCH]</span><span class="msg" style="color:var(--neon-green)">Precinct 7 confirmed. Channel unlocked.</span>`;
+            log.appendChild(d); log.scrollTop = log.scrollHeight;
+            document.getElementById('dispatchBox').style.borderColor = 'var(--neon-green)';
+            setTimeout(() => goToStage(3), 1200);
+        } else {
+            document.getElementById('err2').textContent = 'INVALID PRECINCT';
+            document.getElementById('ans2').value = '';
+            document.getElementById('ans2').focus();
+        }
+    }
+    document.getElementById('ans2').addEventListener('keydown', e => { if(e.key==='Enter') checkStage2(); });
+
+    // STAGE 3: MATH
+    function drawTriangle() {
+        const c = document.getElementById('triangleCanvas');
+        const ctx = c.getContext('2d');
+        c.width = c.offsetWidth * 2; c.height = c.offsetHeight * 2;
+        ctx.scale(2,2);
+        const w = c.offsetWidth, h = c.offsetHeight;
+        // Grid
+        ctx.strokeStyle = 'rgba(0,229,255,0.06)'; ctx.lineWidth = 0.5;
+        for(let x=0;x<w;x+=20){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,h);ctx.stroke();}
+        for(let y=0;y<h;y+=20){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke();}
+        // Triangle
+        const ax=60, ay=h-30, bx=w-60, by=h-30, cx2=60, cy=40;
+        ctx.beginPath(); ctx.moveTo(ax,ay); ctx.lineTo(bx,by); ctx.lineTo(cx2,cy); ctx.closePath();
+        ctx.strokeStyle = 'rgba(0,229,255,0.6)'; ctx.lineWidth = 2; ctx.stroke();
+        // Right angle square
+        ctx.strokeStyle = 'rgba(176,68,255,0.6)'; ctx.lineWidth = 1.5;
+        ctx.strokeRect(ax, ay-20, 20, 20);
+        // Labels
+        ctx.font = '12px "Press Start 2P"';
+        ctx.fillStyle = '#b044ff'; ctx.textAlign = 'center';
+        ctx.fillText('a = 3', ax+60, ay-8);
+        ctx.fillStyle = '#b044ff';
+        ctx.fillText('b = 4', cx2-30, (ay+cy)/2);
+        ctx.fillStyle = '#00e5ff';
+        ctx.fillText('c = ?', (bx+cx2)/2+20, (by+cy)/2-10);
+        // Hypotenuse glow
+        ctx.beginPath(); ctx.moveTo(bx,by); ctx.lineTo(cx2,cy);
+        ctx.strokeStyle = 'rgba(0,229,255,0.15)'; ctx.lineWidth = 8; ctx.stroke();
+    }
+    function checkStage3() {
+        if (parseInt(document.getElementById('ans3').value) === 5) {
+            goToStage(4);
+        } else {
+            document.getElementById('err3').textContent = 'WRONG — RECALCULATE';
+            document.getElementById('ans3').value = '';
+            document.getElementById('ans3').focus();
+        }
+    }
+    document.getElementById('ans3').addEventListener('keydown', e => { if(e.key==='Enter') checkStage3(); });
+
+    // STAGE 4: BASKETBALL
+    function initBasketball() {
+        shotAttempted=false; power=0; powerDir=1;
+        const ball=document.getElementById('ball');
+        ball.className='ball lines'; ball.style.left='40px'; ball.style.bottom='50px'; ball.style.transform='rotate(0deg)';
+        document.getElementById('shotResult').textContent=''; document.getElementById('shotResult').className='shot-result';
+        document.getElementById('shootBtn').disabled=false;
+        if(powerInterval) clearInterval(powerInterval);
+        powerInterval = setInterval(()=>{
+            if(shotAttempted) return;
+            power+=1.5*powerDir;
+            if(power>=100){power=100;powerDir=-1;} if(power<=0){power=0;powerDir=1;}
+            document.getElementById('powerNeedle').style.left=power+'%';
+            document.getElementById('powerPercent').textContent=Math.round(power)+'%';
+        },25);
+    }
+    function shootBall() {
+        if(shotAttempted) return;
+        shotAttempted=true; clearInterval(powerInterval);
+        const r=document.getElementById('shotResult'), b=document.getElementById('ball');
+        if(power>=78&&power<=92) {
+            b.classList.add('animate-shot'); b.style.left='calc(100% - 60px)'; b.style.bottom='calc(50% + 10px)'; b.style.transform='rotate(720deg)';
+            r.textContent='SWISH! FIREWALL BREACHED.'; r.className='shot-result swish';
+            document.getElementById('shootBtn').disabled=true;
+            setTimeout(()=>goToStage(5),1500);
+        } else {
+            b.classList.add('animate-shot');
+            b.style.left=power<78?'30%':'calc(100% - 30px)'; b.style.bottom=power<78?'180px':'20px'; b.style.transform='rotate(360deg)';
+            r.textContent=power<78?'TOO WEAK — AIRBALL!':'TOO STRONG — OFF THE BACKBOARD!'; r.className='shot-result miss';
+            setTimeout(()=>{
+                b.classList.remove('animate-shot'); b.style.left='40px'; b.style.bottom='50px'; b.style.transform='rotate(0deg)';
+                shotAttempted=false; power=0; powerDir=1; document.getElementById('shootBtn').disabled=false;
+                powerInterval=setInterval(()=>{
+                    if(shotAttempted) return;
+                    power+=1.5*powerDir;
+                    if(power>=100){power=100;powerDir=-1;} if(power<=0){power=0;powerDir=1;}
+                    document.getElementById('powerNeedle').style.left=power+'%';
+                    document.getElementById('powerPercent').textContent=Math.round(power)+'%';
+                },25);
+            },1200);
+        }
+    }
+
+    // STAGE 5: FRIENDS ORDER
+    function submitFriend() {
+        if (friendsPlaced >= 5) return;
+        const val = document.getElementById('ans5').value.trim();
+        if (!val) return;
+        const slot = document.getElementById('fs' + friendsPlaced);
+        const nameEl = document.getElementById('fn' + friendsPlaced);
+        if (val.toLowerCase() === correctFriends[friendsPlaced].toLowerCase()) {
+            slot.classList.add('correct');
+            nameEl.textContent = correctFriends[friendsPlaced];
+            friendsPlaced++;
+            document.getElementById('err5').textContent = '';
+            if (friendsPlaced >= 5) {
+                document.getElementById('ans5').style.display = 'none';
+                document.querySelector('#stage5 .btn-primary').style.display = 'none';
+                setTimeout(() => goToStage(6), 1000);
+            }
+        } else {
+            slot.classList.add('wrong');
+            nameEl.textContent = val;
+            document.getElementById('err5').textContent = 'WRONG — THAT\'S NOT POSITION ' + (friendsPlaced+1);
+            setTimeout(() => {
+                slot.classList.remove('wrong');
+                nameEl.textContent = '__________';
+            }, 800);
+        }
+        document.getElementById('ans5').value = '';
+        document.getElementById('ans5').placeholder = friendsPlaced < 5 ? 'Name for position ' + (friendsPlaced+1) + '...' : 'ALL PLACED';
+        document.getElementById('ans5').focus();
+    }
+    document.getElementById('ans5').addEventListener('keydown', e => { if(e.key==='Enter') submitFriend(); });
+
+    // STAGE 6: COMPLETE SENTENCE
+    function checkStage6() {
+        const val = document.getElementById('ans6').value.trim().toLowerCase();
+        const accepted = ['lowkey me','lowkey me.'];
+        if (accepted.includes(val)) {
+            // Fill in the blank visually
+            document.querySelector('.quote-blank').textContent = val;
+            document.querySelector('.quote-blank').style.color = 'var(--gold)';
+            document.querySelector('.quote-blank').style.borderBottom = '2px solid var(--gold)';
+            document.querySelector('.quote-blank').style.color = 'var(--gold)';
+            setTimeout(() => goToStage(7), 1200);
+        } else {
+            document.getElementById('err6').textContent = 'THAT DOESN\'T MATCH THE ARCHIVE — TRY ANOTHER WORD';
+            document.getElementById('ans6').value = '';
+            document.getElementById('ans6').focus();
+        }
+    }
+    document.getElementById('ans6').addEventListener('keydown', e => { if(e.key==='Enter') checkStage6(); });
+
+    // STAGE 7: BFF UNCOVER
+    function uncoverBFF() {
+        const card = document.getElementById('uncoverCard');
+        if (card.classList.contains('revealed')) return;
+        card.classList.add('revealed');
+        fireBFFConfetti();
+        document.getElementById('bffContinue').style.display = 'block';
+    }
+    function fireBFFConfetti() {
+        const c = document.getElementById('bffConfetti');
+        const ctx = c.getContext('2d');
+        c.width = c.offsetWidth * 2; c.height = c.offsetHeight * 2;
+        ctx.scale(2,2);
+        const w = c.offsetWidth, h = c.offsetHeight;
+        const colors = ['#ff4da6','#ffd700','#39ff14','#00bfff','#b044ff','#ff6b6b','#ff8c00'];
+        const pieces = [];
+        for(let i=0;i<80;i++){
+            pieces.push({
+                x:w/2, y:h/2,
+                w:Math.random()*8+3, h:Math.random()*5+2,
+                color:colors[Math.floor(Math.random()*colors.length)],
+                vx:(Math.random()-0.5)*12, vy:Math.random()*-10-2,
+                rot:Math.random()*360, rotSpeed:(Math.random()-0.5)*15,
+                opacity:1, gravity:0.15
+            });
+        }
+        let frame = 0;
+        function draw(){
+            ctx.clearRect(0,0,w,h);
+            let alive = false;
+            pieces.forEach(p=>{
+                if(p.opacity<=0) return;
+                alive = true;
+                ctx.save();
+                ctx.translate(p.x,p.y);
+                ctx.rotate(p.rot*Math.PI/180);
+                ctx.globalAlpha=p.opacity;
+                ctx.fillStyle=p.color;
+                ctx.fillRect(-p.w/2,-p.h/2,p.w,p.h);
+                ctx.restore();
+                p.x+=p.vx; p.y+=p.vy; p.vy+=p.gravity;
+                p.rot+=p.rotSpeed;
+                if(frame>30) p.opacity-=0.015;
+            });
+            frame++;
+            if(alive) requestAnimationFrame(draw);
+        }
+        draw();
+    }
+
+    // STAGE 8: DECRYPTION
+    function runDecryption() {
+        let p=0;
+        const fill=document.getElementById('decryptFill'), percent=document.getElementById('decryptPercent'), file=document.getElementById('decryptFile');
+        const files=['SCANNING MEMORY_BLOCKS...','RECOVERING 1.PNG','RECOVERING 2.PNG','RECOVERING 3.PNG','RECOVERING 4.PNG','RECOVERING 5.PNG','REBUILDING INDEX...','DECRYPTING BIRTHDAY_WISH.EXE','FINALIZING...'];
+        const timer=setInterval(()=>{
+            p++; if(p>100)p=100;
+            fill.style.width=p+'%'; percent.textContent=p+'%';
+            file.textContent=files[Math.min(Math.floor(p/12),files.length-1)];
+            if(p>=100){clearInterval(timer);file.textContent='VAULT FULLY DECRYPTED.';file.style.color='var(--gold)';setTimeout(()=>goToStage(9),1200);}
+        },60);
+    }
+
+    // STAGE 9: CONFETTI
+    function launchConfetti() {
+        const c=document.getElementById('confettiCanvas');
+        const ctx=c.getContext('2d');
+        c.width=c.parentElement.offsetWidth; c.height=c.parentElement.offsetHeight;
+        const w=c.width, h=c.height;
+        const colors=['#ff4da6','#ffd700','#39ff14','#00bfff','#b044ff','#ff6b6b','#ff8c00','#aaff00'];
+        const pieces=[];
+        for(let i=0;i<120;i++){
+            pieces.push({x:Math.random()*w,y:Math.random()*h-h,w:Math.random()*8+4,h:Math.random()*6+3,color:colors[Math.floor(Math.random()*colors.length)],vy:Math.random()*2+1,vx:(Math.random()-0.5)*1.5,rot:Math.random()*360,rotSpeed:(Math.random()-0.5)*8,opacity:Math.random()*0.5+0.5});
+        }
+        function draw(){
+            ctx.clearRect(0,0,w,h);
+            pieces.forEach(p=>{
+                ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.rot*Math.PI/180);ctx.globalAlpha=p.opacity;ctx.fillStyle=p.color;
+                ctx.fillRect(-p.w/2,-p.h/2,p.w,p.h);ctx.restore();
+                p.y+=p.vy;p.x+=p.vx;p.rot+=p.rotSpeed;
+                if(p.y>h+20){p.y=-20;p.x=Math.random()*w;}
+            });
+            requestAnimationFrame(draw);
+        }
+        draw();
+    }
+
+    window.alert = function(msg){ console.warn('Alert blocked:',msg); };
+</script>
+
+</body>
+</html>
